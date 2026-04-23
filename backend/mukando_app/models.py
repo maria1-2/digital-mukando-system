@@ -100,3 +100,11 @@ class ShareDistribution(models.Model):
     net_received = models.DecimalField(max_digits=12, decimal_places=2)
     distributed_date = models.DateField(auto_now_add=True)
     notes = models.TextField(blank=True)
+
+
+# Group-level chat messages sent by members/admins.
+class GroupChatMessage(models.Model):
+    group = models.ForeignKey(MukandoGroup, on_delete=models.CASCADE, related_name='chat_messages')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='chat_messages')
+    message = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)

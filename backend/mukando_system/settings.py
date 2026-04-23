@@ -69,11 +69,12 @@ DATABASES = {
     }
 }
 
-if database_url := os.environ.get('DATABASE_URL'):
+database_url = os.environ.get('DATABASE_URL') or os.environ.get('RENDER_DATABASE_URL')
+if database_url:
     DATABASES['default'] = dj_database_url.parse(
         database_url,
         conn_max_age=600,
-        ssl_require=not DEBUG,
+        ssl_require=env_bool('DATABASE_SSL_REQUIRE', not DEBUG),
     )
 
 AUTH_USER_MODEL = 'mukando_app.User'
