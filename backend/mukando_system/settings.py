@@ -75,9 +75,9 @@ if database_url:
         database_url,
         conn_max_age=600,
         ssl_require=env_bool('DATABASE_SSL_REQUIRE', not DEBUG),
-    )
+    ) 
 
-AUTH_USER_MODEL = 'mukando_app.User'
+AUTH_USER_MODEL = 'mukando_app.User'            
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ('rest_framework_simplejwt.authentication.JWTAuthentication',),
