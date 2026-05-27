@@ -73,7 +73,7 @@ export default function ProfileScreen() {
       <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Settings</Text>
         <SettingRow icon="bell" label="Notifications" colors={colors} />
-        <SettingRow icon="lock" label="Change Password" colors={colors} />
+        <SettingRow icon="lock" label="Change Password" colors={colors} onPress={() => router.push("/auth/change-password")} />
         <SettingRow icon="help-circle" label="Help & Support" colors={colors} last />
       </View>
 
@@ -104,11 +104,12 @@ function InfoRow({ icon, label, value, colors, last }: any) {
   );
 }
 
-function SettingRow({ icon, label, colors, last }: any) {
+function SettingRow({ icon, label, colors, last, onPress }: any) {
   return (
     <TouchableOpacity
       style={[styles.settingRow, { borderBottomColor: colors.border, borderBottomWidth: last ? 0 : 1 }]}
       activeOpacity={0.7}
+      onPress={onPress}
     >
       <Feather name={icon} size={18} color={colors.foreground} />
       <Text style={[styles.settingLabel, { color: colors.foreground, flex: 1 }]}>{label}</Text>

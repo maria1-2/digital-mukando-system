@@ -1,0 +1,30 @@
+# Environment secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+
+# Django
+db.sqlite3
+*.log
+staticfiles/
+mediafiles/
+
+# ML model binaries
+ml_models/*.pkl
+ml_models/*.joblib
+ml_models/*.h5
+
+# IDE
+.vscode/
+.idea/

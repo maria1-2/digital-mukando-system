@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -33,8 +33,13 @@ export default function HomeScreen() {
     contributionCycle,
     interestRate,
     getUnreadCount,
+    groupSettings,
+    getMemberCreditScore,
+    getLoanDefaultPrediction,
   } = useGroup();
   const [refreshing, setRefreshing] = React.useState(false);
+  const [creditScore, setCreditScore] = React.useState<any>(null);
+  const [loanPrediction, setLoanPrediction] = React.useState<any>(null);
 
   const balance = user ? getMemberBalance(user.id) : 0;
   const groupContributionTotals = getGroupContributionTotals();
@@ -44,12 +49,34 @@ export default function HomeScreen() {
   const financialPools = getFinancialPools();
   const myLoans = loans.filter((l) => l.memberId === user?.id && l.status === "approved");
   const pendingLoan = myLoans.find((l) => l.amountRepaid < l.totalRepayable);
+
+  function computeDisplayedRemaining(loan: any) {
+    if (!loan) return 0;
+    const principal = loan.amount;
+    const baseInterest = principal * (loan.interestRate / 100);
+    const baseRemaining = principal + baseInterest - loan.amountRepaid;
+    if (!loan.dueDate) return Math.max(baseRemaining, 0);
+    const today = new Date();
+    const due = new Date(loan.dueDate);
+    if (today <= due) return Math.max(baseRemaining, 0);
+    const penaltyRate = (groupSettings?.latePenaltyRate ?? 0) / 100;
+    const extraPenalty = principal * penaltyRate;
+    return Math.max(baseRemaining + extraPenalty, 0);
+  }
+
+  const pendingRemaining = computeDisplayedRemaining(pendingLoan);
+  const pendingIsOverdue = !!(pendingLoan && pendingLoan.dueDate && new Date(pendingLoan.dueDate) < new Date());
   const myContribs = contributions.filter((c) => c.memberId === user?.id);
   const unread = user ? getUnreadCount(user.id) : 0;
   const cycleLabel =
     contributionCycle === "bi-weekly"
       ? "Every 2 weeks"
       : contributionCycle.charAt(0).toUpperCase() + contributionCycle.slice(1);
+  const sessionStatus = (groupSettings.sessionStatus ?? "active").toLowerCase();
+  const sessionStatusLabel = sessionStatus.charAt(0).toUpperCase() + sessionStatus.slice(1);
+  const sessionEnd = groupSettings.endDate ? new Date(groupSettings.endDate) : null;
+  const today = new Date();
+  const daysUntilEnd = sessionEnd ? Math.max(0, Math.ceil((sessionEnd.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))) : null;
 
   const topPadding = insets.top + (useIsWeb() ? 67 : 0);
   const sharePercentRaw =
@@ -62,6 +89,44 @@ export default function HomeScreen() {
     setRefreshing(true);
     setTimeout(() => setRefreshing(false), 800);
   }
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadRiskData() {
+      if (!user) return;
+      try {
+        const score = await getMemberCreditScore(user.id);
+        if (mounted) {
+          setCreditScore(score);
+        }
+      } catch {
+        if (mounted) {
+          setCreditScore(null);
+        }
+      }
+
+      if (pendingLoan) {
+        try {
+          const prediction = await getLoanDefaultPrediction(pendingLoan.id);
+          if (mounted) {
+            setLoanPrediction(prediction);
+          }
+        } catch {
+          if (mounted) {
+            setLoanPrediction(null);
+          }
+        }
+      } else if (mounted) {
+        setLoanPrediction(null);
+      }
+    }
+
+    loadRiskData();
+    return () => {
+      mounted = false;
+    };
+  }, [user?.id, pendingLoan?.id]);
 
   return (
     <ScrollView
@@ -173,6 +238,49 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <View style={[styles.sessionCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+        <View style={styles.sessionTopRow}>
+          <Text style={[styles.groupDetailsTitle, { color: colors.foreground }]}>Session</Text>
+          <Badge
+            label={sessionStatusLabel}
+            variant={sessionStatus === "active" ? "success" : sessionStatus === "closed" ? "error" : sessionStatus === "suspended" ? "warning" : "info"}
+          />
+        </View>
+        <Text style={[styles.sessionRange, { color: colors.mutedForeground }]}>Start: {groupSettings.startDate || "Not set"} • End: {groupSettings.endDate || "Not set"}</Text>
+        {daysUntilEnd !== null && sessionStatus === "active" && (
+          <Text style={[styles.sessionRange, { color: colors.primary }]}>{daysUntilEnd} day{daysUntilEnd === 1 ? "" : "s"} left in this session</Text>
+        )}
+        {groupSettings.sessionNotes ? (
+          <Text style={[styles.sessionNotes, { color: colors.mutedForeground }]}>{groupSettings.sessionNotes}</Text>
+        ) : null}
+        {sessionStatus === "closed" && (
+          <Text style={[styles.sessionRange, { color: colors.destructive }]}>This session is closed. Settlement is available in Admin.</Text>
+        )}
+      </View>
+
+      <View style={[styles.riskCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+        <View style={styles.sessionTopRow}>
+          <Text style={[styles.groupDetailsTitle, { color: colors.foreground }]}>Credit & Loan Health</Text>
+          {creditScore ? <Badge label={`${creditScore.score}/100`} variant={creditScore.riskLevel === "LOW" ? "success" : creditScore.riskLevel === "MEDIUM" ? "warning" : "error"} /> : null}
+        </View>
+        {creditScore ? (
+          <>
+            <Text style={[styles.sessionRange, { color: colors.mutedForeground }]}>Recommended loan limit: ${Number(creditScore.maxBorrowableAmount).toFixed(2)}</Text>
+            <Text style={[styles.sessionRange, { color: colors.mutedForeground }]}>{creditScore.reasons[0]}</Text>
+          </>
+        ) : (
+          <Text style={[styles.sessionRange, { color: colors.mutedForeground }]}>Credit score loading...</Text>
+        )}
+        {pendingLoan && loanPrediction && (
+          <>
+            <View style={[styles.loanHealthPill, { backgroundColor: loanPrediction.riskLevel === "CRITICAL" ? "#fee2e2" : loanPrediction.riskLevel === "HIGH" ? "#fef3c7" : colors.secondary }]}> 
+              <Text style={[styles.loanHealthText, { color: loanPrediction.riskLevel === "CRITICAL" ? "#991b1b" : loanPrediction.riskLevel === "HIGH" ? "#92400e" : colors.primary }]}>Loan risk: {loanPrediction.riskLevel} ({loanPrediction.probability}%)</Text>
+            </View>
+            <Text style={[styles.sessionRange, { color: colors.mutedForeground }]}>Predicted by the current repayment pattern and loan size.</Text>
+          </>
+        )}
+      </View>
+
       {/* Quick actions */}
       <View style={styles.quickActions}>
         <QuickAction
@@ -217,18 +325,20 @@ export default function HomeScreen() {
         <View
           style={[
             styles.loanAlert,
-            { backgroundColor: "#fff8e1", borderColor: "#fbbf24", borderWidth: 1 },
+            pendingIsOverdue
+              ? { backgroundColor: "#fff1f2", borderColor: "#fecaca", borderWidth: 1 }
+              : { backgroundColor: "#fff8e1", borderColor: "#fbbf24", borderWidth: 1 },
           ]}
         >
-          <Feather name="alert-circle" size={18} color="#f59e0b" />
+          <Feather name="alert-circle" size={18} color={pendingIsOverdue ? "#b91c1c" : "#f59e0b"} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.loanAlertTitle, { color: "#92400e" }]}>Active Loan</Text>
-            <Text style={[styles.loanAlertText, { color: "#92400e" }]}> 
-              ${(pendingLoan.totalRepayable - pendingLoan.amountRepaid).toFixed(2)} remaining - due {pendingLoan.dueDate}
+            <Text style={[styles.loanAlertTitle, { color: pendingIsOverdue ? "#7f1d1d" : "#92400e" }]}>Active Loan</Text>
+            <Text style={[styles.loanAlertText, { color: pendingIsOverdue ? "#7f1d1d" : "#92400e" }]}> 
+              ${pendingRemaining.toFixed(2)} remaining - due {pendingLoan.dueDate}
             </Text>
           </View>
           <TouchableOpacity onPress={() => router.push("/repay")} activeOpacity={0.7}>
-            <Text style={{ color: "#0d6e4a", fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Repay</Text>
+            <Text style={{ color: pendingIsOverdue ? "#7f1d1d" : "#0d6e4a", fontFamily: "Inter_600SemiBold", fontSize: 13 }}>Repay</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -398,6 +508,13 @@ const styles = StyleSheet.create({
   groupDetailsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   groupDetailsLabel: { fontSize: 12, fontFamily: "Inter_400Regular" },
   groupDetailsValue: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  sessionCard: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 8 },
+  sessionTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  sessionRange: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  sessionNotes: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  riskCard: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 8 },
+  loanHealthPill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, alignSelf: "flex-start" },
+  loanHealthText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   quickItem: { alignItems: "center", gap: 8, flex: 1 },
   quickIcon: { width: 58, height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   quickLabel: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },

@@ -15,7 +15,7 @@ export default function RepayScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { loans, repayLoan } = useGroup();
+  const { loans, repayLoan, groupSettings } = useGroup();
 
   const myLoans = loans.filter((l) => l.memberId === user?.id && l.status === "approved" && l.amountRepaid < l.totalRepayable);
 
@@ -26,12 +26,38 @@ export default function RepayScreen() {
   const [toast, setToast] = useState({ visible: false, message: "", type: "success" as "success" | "error" });
 
   const selectedLoan = myLoans.find((l) => l.id === selectedLoanId);
-  const remaining = selectedLoan ? selectedLoan.totalRepayable - selectedLoan.amountRepaid : 0;
+
+  function computeDisplayedRemaining(loan: any) {
+    if (!loan) return 0;
+    const principal = loan.amount;
+    const baseInterest = principal * (loan.interestRate / 100);
+    const baseRemaining = principal + baseInterest - loan.amountRepaid;
+    if (!loan.dueDate) return Math.max(baseRemaining, 0);
+    const today = new Date();
+    const due = new Date(loan.dueDate);
+    if (today <= due) return Math.max(baseRemaining, 0);
+
+    const penaltyRate = (groupSettings?.latePenaltyRate ?? 0) / 100;
+    const extraPenalty = principal * penaltyRate;
+    return Math.max(baseRemaining + extraPenalty, 0);
+  }
+
+  function isOverdue(loan: any) {
+    if (!loan?.dueDate) return false;
+    return new Date() > new Date(loan.dueDate);
+  }
+
+  const remaining = computeDisplayedRemaining(selectedLoan);
+  const arrearsLabel = selectedLoan && isOverdue(selectedLoan) ? "Total arrears" : "Remaining balance";
+  const arrearsErrorLabel = selectedLoan && isOverdue(selectedLoan) ? "total arrears" : "remaining balance";
 
   async function handleRepay() {
     const parsed = parseFloat(amount);
     if (!parsed || parsed <= 0) { setAmountError("Enter a valid repayment amount"); return; }
-    if (parsed > remaining) { setAmountError(`Cannot exceed remaining balance of $${remaining.toFixed(2)}`); return; }
+    // Round to 2 decimals to avoid floating-point precision issues with small amounts
+    const parsedRounded = Math.round(parsed * 100) / 100;
+    const remainingRounded = Math.round(remaining * 100) / 100;
+    if (parsedRounded > remainingRounded) { setAmountError(`Cannot exceed ${arrearsErrorLabel} of $${remainingRounded.toFixed(2)}`); return; }
     setAmountError("");
     if (!selectedLoanId) return;
 
@@ -92,9 +118,12 @@ export default function RepayScreen() {
                     </View>
                     <View style={styles.loanStats}>
                       <Text style={[styles.loanStat, { color: colors.mutedForeground }]}>Repaid: ${loan.amountRepaid}</Text>
-                      <Text style={[styles.loanStat, { color: colors.destructive }]}>Remaining: ${(loan.totalRepayable - loan.amountRepaid).toFixed(2)}</Text>
+                      <Text style={[styles.loanStat, { color: colors.destructive }]}>{isOverdue(loan) ? "Total arrears" : "Remaining balance"}: ${computeDisplayedRemaining(loan).toFixed(2)}</Text>
                     </View>
                     {loan.dueDate && <Text style={[styles.dueDate, { color: colors.mutedForeground }]}>Due: {loan.dueDate}</Text>}
+                    {isOverdue(loan) && (
+                      <Text style={[styles.overdueNote, { color: colors.destructive }]}>Interest + late penalty = {loan.interestRate + (groupSettings?.latePenaltyRate ?? 0)}%</Text>
+                    )}
                   </TouchableOpacity>
                 ))}
 
@@ -111,7 +140,9 @@ export default function RepayScreen() {
                       error={amountError}
                     />
                     <TouchableOpacity onPress={() => setAmount(remaining.toFixed(2))} activeOpacity={0.7} style={[styles.fullRepayBtn, { borderColor: colors.border, backgroundColor: colors.secondary }]}>
-                      <Text style={[styles.fullRepayText, { color: colors.primary }]}>Pay full remaining amount (${remaining.toFixed(2)})</Text>
+                      <Text style={[styles.fullRepayText, { color: colors.primary }]}>
+                        Pay full {arrearsLabel.toLowerCase()} (${remaining.toFixed(2)})
+                      </Text>
                     </TouchableOpacity>
                     <PrimaryButton title="Confirm Repayment" onPress={handleRepay} loading={loading} size="lg" />
                   </View>
@@ -140,6 +171,7 @@ const styles = StyleSheet.create({
   loanStats: { flexDirection: "row", justifyContent: "space-between" },
   loanStat: { fontSize: 13, fontFamily: "Inter_500Medium" },
   dueDate: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  overdueNote: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
   fullRepayBtn: { borderRadius: 12, padding: 14, alignItems: "center", borderWidth: 1 },
   fullRepayText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   empty: { paddingTop: 80, alignItems: "center", gap: 12, paddingHorizontal: 32 },

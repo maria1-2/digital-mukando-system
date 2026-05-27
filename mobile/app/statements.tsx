@@ -1,8 +1,10 @@
-import React, { useState } from "react";
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
 import { useAuth } from "@/context/AuthContext";
 import { Contribution, Loan } from "@/context/GroupContext";
 import { useGroup } from "@/context/GroupContext";
@@ -14,9 +16,49 @@ type Filter = "all" | "contributions" | "loans";
 export default function StatementsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, getApiBaseUrl, getAccessToken } = useAuth();
   const { contributions, loans } = useGroup();
+  const [downloading, setDownloading] = useState(false);
+
+  async function handleDownloadStatement() {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const token = await getAccessToken();
+      if (!token) {
+        Alert.alert("Not authenticated", "Please log in again.");
+        return;
+      }
+      const baseUrl = getApiBaseUrl();
+      const filename = `mukando_statement_${Date.now()}.pdf`;
+      const fileUri = `${FileSystem.cacheDirectory}${filename}`;
+      const result = await FileSystem.downloadAsync(
+        `${baseUrl}/member-statement/`,
+        fileUri,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (result.status === 200) {
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(result.uri, {
+            mimeType: "application/pdf",
+            dialogTitle: "Mukando Statement",
+            UTI: "com.adobe.pdf",
+          });
+        } else {
+          Alert.alert("Saved", `Statement saved to ${result.uri}`);
+        }
+      } else {
+        Alert.alert("Error", "Failed to generate statement. Please try again.");
+      }
+    } catch {
+      Alert.alert("Error", "Could not download statement. Check your connection.");
+    } finally {
+      setDownloading(false);
+    }
+  }
   const [filter, setFilter] = useState<Filter>("all");
+  const PAGE_SIZE = 20;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const myContribs = contributions.filter((c) => c.memberId === user?.id);
   const myLoans = loans.filter((l) => l.memberId === user?.id);
@@ -39,6 +81,16 @@ export default function StatementsScreen() {
 
   const filtered = filter === "contributions" ? allItems.filter((i) => i._type === "contribution") : filter === "loans" ? allItems.filter((i) => i._type === "loan") : allItems;
 
+  // Reset visible window whenever the filter changes
+  const visibleItems = useMemo(() => {
+    setVisibleCount(PAGE_SIZE);
+    return filtered.slice(0, PAGE_SIZE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
+
+  const displayedItems = filtered.slice(0, visibleCount);
+  const hasMore = visibleCount < filtered.length;
+
   const totalContributed = myContribs.filter((c) => c.status === "completed").reduce((s, c) => s + c.amount, 0);
   const totalBorrowed = myLoans
     .filter((l) => l.status === "approved" || l.status === "repaid")
@@ -51,7 +103,13 @@ export default function StatementsScreen() {
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.foreground }]}>Statements</Text>
-        <View style={{ width: 22 }} />
+        <TouchableOpacity onPress={handleDownloadStatement} activeOpacity={0.7} disabled={downloading}>
+          {downloading ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Feather name="download" size={22} color={colors.foreground} />
+          )}
+        </TouchableOpacity>
       </View>
 
       {/* Summary */}
@@ -85,10 +143,25 @@ export default function StatementsScreen() {
       </View>
 
       <FlatList
-        data={filtered}
+        data={displayedItems}
         keyExtractor={(item) => `${item._type}-${item.id}`}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
         showsVerticalScrollIndicator={false}
+        onEndReachedThreshold={0.3}
+        onEndReached={() => {
+          if (hasMore) setVisibleCount((c) => c + PAGE_SIZE);
+        }}
+        ListFooterComponent={
+          hasMore ? (
+            <View style={styles.loadingMore}>
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          ) : filtered.length > PAGE_SIZE ? (
+            <Text style={[styles.allLoaded, { color: colors.mutedForeground }]}>
+              Showing all {filtered.length} records
+            </Text>
+          ) : null
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Feather name="file-text" size={40} color={colors.mutedForeground} />
@@ -143,4 +216,6 @@ const styles = StyleSheet.create({
   transAmount: { fontSize: 15, fontFamily: "Inter_700Bold" },
   empty: { paddingTop: 60, alignItems: "center", gap: 12 },
   emptyText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  loadingMore: { paddingVertical: 20, alignItems: "center" },
+  allLoaded: { textAlign: "center", fontSize: 12, fontFamily: "Inter_400Regular", paddingVertical: 16 },
 });

@@ -17,10 +17,17 @@
     }
   },
   "include": [
-    "**/*.ts",
-    "**/*.tsx",
+    "app/**/*.ts",
+    "app/**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/node_modules/**",
+    ".expo",
+    "dist",
+    "build"
   ],
   "extends": "expo/tsconfig.base"
 }

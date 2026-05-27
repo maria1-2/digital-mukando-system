@@ -7,13 +7,16 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://mukando-backend.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://our-mukandofin.onrender.com/api"
       },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://our-mukandofin.onrender.com/api"
+      },
       "android": {
         "buildType": "app-bundle"
       }

@@ -1,0 +1,201 @@
+member_id,member_name,initial_contribution_history,age_group,occupation,contribution_consistency,payment_pattern,primary_income
+1,Synthetic Member 1,1,36-45,Trader,LOW,ON_TIME,557
+2,Synthetic Member 2,4,55+,Farmer,HIGH,OFTEN_LATE,1309
+3,Synthetic Member 3,1,18-25,Trader,MEDIUM,ON_TIME,576
+4,Synthetic Member 4,1,55+,Trader,LOW,OFTEN_LATE,1566
+5,Synthetic Member 5,18,45-55,Trader,LOW,OFTEN_LATE,1019
+6,Synthetic Member 6,1,26-35,Business Owner,LOW,SOMETIMES_LATE,796
+7,Synthetic Member 7,7,36-45,Farmer,MEDIUM,ON_TIME,289
+8,Synthetic Member 8,12,36-45,Casual Laborer,MEDIUM,ON_TIME,641
+9,Synthetic Member 9,15,55+,Farmer,HIGH,OFTEN_LATE,1988
+10,Synthetic Member 10,18,36-45,Casual Laborer,MEDIUM,ON_TIME,1913
+11,Synthetic Member 11,7,18-25,Farmer,MEDIUM,OFTEN_LATE,1454
+12,Synthetic Member 12,3,26-35,Farmer,HIGH,SOMETIMES_LATE,878
+13,Synthetic Member 13,21,36-45,Trader,MEDIUM,SOMETIMES_LATE,858
+14,Synthetic Member 14,22,36-45,Farmer,MEDIUM,ON_TIME,1347
+15,Synthetic Member 15,18,26-35,Trader,LOW,ON_TIME,1046
+16,Synthetic Member 16,21,55+,Trader,MEDIUM,SOMETIMES_LATE,1502
+17,Synthetic Member 17,8,18-25,Salaried,MEDIUM,ON_TIME,921
+18,Synthetic Member 18,7,55+,Salaried,MEDIUM,ON_TIME,535
+19,Synthetic Member 19,13,45-55,Trader,LOW,SOMETIMES_LATE,642
+20,Synthetic Member 20,24,55+,Casual Laborer,HIGH,ON_TIME,638
+21,Synthetic Member 21,14,55+,Business Owner,LOW,OFTEN_LATE,841
+22,Synthetic Member 22,17,45-55,Farmer,HIGH,ON_TIME,1647
+23,Synthetic Member 23,5,26-35,Business Owner,HIGH,ON_TIME,1321
+24,Synthetic Member 24,13,55+,Business Owner,HIGH,SOMETIMES_LATE,1183
+25,Synthetic Member 25,1,18-25,Casual Laborer,MEDIUM,OFTEN_LATE,1637
+26,Synthetic Member 26,11,18-25,Salaried,MEDIUM,OFTEN_LATE,990
+27,Synthetic Member 27,1,36-45,Casual Laborer,HIGH,SOMETIMES_LATE,1660
+28,Synthetic Member 28,4,36-45,Casual Laborer,HIGH,OFTEN_LATE,1347
+29,Synthetic Member 29,12,26-35,Casual Laborer,HIGH,ON_TIME,1694
+30,Synthetic Member 30,20,36-45,Business Owner,LOW,ON_TIME,139
+31,Synthetic Member 31,10,26-35,Farmer,HIGH,SOMETIMES_LATE,593
+32,Synthetic Member 32,3,45-55,Farmer,LOW,ON_TIME,1657
+33,Synthetic Member 33,5,45-55,Casual Laborer,LOW,ON_TIME,438
+34,Synthetic Member 34,20,45-55,Trader,MEDIUM,OFTEN_LATE,1204
+35,Synthetic Member 35,7,36-45,Business Owner,LOW,OFTEN_LATE,1475
+36,Synthetic Member 36,15,55+,Business Owner,LOW,SOMETIMES_LATE,347
+37,Synthetic Member 37,3,36-45,Farmer,HIGH,ON_TIME,1304
+38,Synthetic Member 38,19,26-35,Farmer,LOW,ON_TIME,245
+39,Synthetic Member 39,2,26-35,Farmer,LOW,OFTEN_LATE,1954
+40,Synthetic Member 40,3,55+,Trader,HIGH,SOMETIMES_LATE,670
+41,Synthetic Member 41,7,55+,Trader,LOW,SOMETIMES_LATE,1581
+42,Synthetic Member 42,16,26-35,Business Owner,LOW,OFTEN_LATE,1753
+43,Synthetic Member 43,4,18-25,Business Owner,MEDIUM,ON_TIME,825
+44,Synthetic Member 44,15,18-25,Farmer,MEDIUM,SOMETIMES_LATE,224
+45,Synthetic Member 45,11,18-25,Trader,MEDIUM,OFTEN_LATE,492
+46,Synthetic Member 46,15,26-35,Business Owner,HIGH,OFTEN_LATE,475
+47,Synthetic Member 47,8,18-25,Business Owner,MEDIUM,SOMETIMES_LATE,1754
+48,Synthetic Member 48,2,55+,Farmer,LOW,ON_TIME,291
+49,Synthetic Member 49,14,45-55,Business Owner,HIGH,ON_TIME,537
+50,Synthetic Member 50,6,45-55,Farmer,MEDIUM,ON_TIME,899
+51,Synthetic Member 51,10,45-55,Casual Laborer,MEDIUM,SOMETIMES_LATE,1455
+52,Synthetic Member 52,5,26-35,Salaried,LOW,SOMETIMES_LATE,545
+53,Synthetic Member 53,24,55+,Farmer,HIGH,OFTEN_LATE,1631
+54,Synthetic Member 54,2,55+,Business Owner,MEDIUM,ON_TIME,1129
+55,Synthetic Member 55,2,55+,Farmer,LOW,ON_TIME,1843
+56,Synthetic Member 56,20,18-25,Trader,HIGH,ON_TIME,926
+57,Synthetic Member 57,8,55+,Casual Laborer,HIGH,OFTEN_LATE,181
+58,Synthetic Member 58,14,55+,Casual Laborer,LOW,ON_TIME,1170
+59,Synthetic Member 59,7,36-45,Trader,MEDIUM,SOMETIMES_LATE,643
+60,Synthetic Member 60,22,36-45,Business Owner,MEDIUM,ON_TIME,747
+61,Synthetic Member 61,15,55+,Casual Laborer,HIGH,ON_TIME,304
+62,Synthetic Member 62,7,55+,Salaried,HIGH,OFTEN_LATE,371
+63,Synthetic Member 63,8,36-45,Salaried,MEDIUM,ON_TIME,423
+64,Synthetic Member 64,23,36-45,Casual Laborer,MEDIUM,OFTEN_LATE,1752
+65,Synthetic Member 65,1,55+,Salaried,LOW,OFTEN_LATE,1458
+66,Synthetic Member 66,9,18-25,Farmer,HIGH,ON_TIME,1620
+67,Synthetic Member 67,9,36-45,Casual Laborer,LOW,ON_TIME,531
+68,Synthetic Member 68,7,36-45,Casual Laborer,LOW,SOMETIMES_LATE,1100
+69,Synthetic Member 69,3,45-55,Salaried,MEDIUM,ON_TIME,190
+70,Synthetic Member 70,5,36-45,Trader,HIGH,SOMETIMES_LATE,1618
+71,Synthetic Member 71,23,45-55,Casual Laborer,MEDIUM,OFTEN_LATE,119
+72,Synthetic Member 72,23,26-35,Casual Laborer,HIGH,ON_TIME,173
+73,Synthetic Member 73,18,26-35,Business Owner,MEDIUM,OFTEN_LATE,361
+74,Synthetic Member 74,12,18-25,Salaried,HIGH,SOMETIMES_LATE,530
+75,Synthetic Member 75,22,18-25,Salaried,LOW,ON_TIME,1697
+76,Synthetic Member 76,20,26-35,Trader,LOW,SOMETIMES_LATE,1870
+77,Synthetic Member 77,14,18-25,Trader,HIGH,ON_TIME,1608
+78,Synthetic Member 78,22,26-35,Salaried,MEDIUM,SOMETIMES_LATE,426
+79,Synthetic Member 79,13,18-25,Business Owner,LOW,ON_TIME,555
+80,Synthetic Member 80,12,36-45,Trader,HIGH,SOMETIMES_LATE,556
+81,Synthetic Member 81,7,45-55,Salaried,HIGH,OFTEN_LATE,670
+82,Synthetic Member 82,12,55+,Business Owner,HIGH,SOMETIMES_LATE,1491
+83,Synthetic Member 83,1,18-25,Salaried,LOW,SOMETIMES_LATE,465
+84,Synthetic Member 84,2,18-25,Casual Laborer,LOW,SOMETIMES_LATE,989
+85,Synthetic Member 85,11,45-55,Casual Laborer,MEDIUM,OFTEN_LATE,1147
+86,Synthetic Member 86,19,26-35,Salaried,HIGH,SOMETIMES_LATE,190
+87,Synthetic Member 87,1,55+,Casual Laborer,LOW,SOMETIMES_LATE,1506
+88,Synthetic Member 88,24,26-35,Salaried,LOW,OFTEN_LATE,983
+89,Synthetic Member 89,11,55+,Salaried,HIGH,OFTEN_LATE,1458
+90,Synthetic Member 90,10,55+,Salaried,HIGH,OFTEN_LATE,1465
+91,Synthetic Member 91,13,36-45,Casual Laborer,MEDIUM,SOMETIMES_LATE,360
+92,Synthetic Member 92,22,45-55,Trader,HIGH,SOMETIMES_LATE,1360
+93,Synthetic Member 93,13,55+,Farmer,LOW,SOMETIMES_LATE,722
+94,Synthetic Member 94,14,55+,Casual Laborer,MEDIUM,ON_TIME,1440
+95,Synthetic Member 95,15,45-55,Trader,MEDIUM,SOMETIMES_LATE,1146
+96,Synthetic Member 96,6,18-25,Salaried,MEDIUM,OFTEN_LATE,1155
+97,Synthetic Member 97,20,36-45,Farmer,LOW,OFTEN_LATE,1776
+98,Synthetic Member 98,10,26-35,Trader,HIGH,OFTEN_LATE,401
+99,Synthetic Member 99,8,45-55,Casual Laborer,HIGH,ON_TIME,1840
+100,Synthetic Member 100,14,55+,Trader,HIGH,SOMETIMES_LATE,1571
+101,Synthetic Member 101,16,45-55,Trader,LOW,SOMETIMES_LATE,402
+102,Synthetic Member 102,1,18-25,Business Owner,LOW,OFTEN_LATE,548
+103,Synthetic Member 103,17,45-55,Farmer,HIGH,OFTEN_LATE,1241
+104,Synthetic Member 104,15,26-35,Business Owner,HIGH,ON_TIME,1467
+105,Synthetic Member 105,20,36-45,Business Owner,LOW,OFTEN_LATE,1354
+106,Synthetic Member 106,14,55+,Business Owner,LOW,OFTEN_LATE,1937
+107,Synthetic Member 107,16,45-55,Salaried,HIGH,OFTEN_LATE,1639
+108,Synthetic Member 108,9,55+,Business Owner,HIGH,OFTEN_LATE,1383
+109,Synthetic Member 109,15,18-25,Salaried,HIGH,SOMETIMES_LATE,580
+110,Synthetic Member 110,11,55+,Farmer,MEDIUM,SOMETIMES_LATE,383
+111,Synthetic Member 111,13,26-35,Trader,HIGH,ON_TIME,231
+112,Synthetic Member 112,11,55+,Business Owner,MEDIUM,SOMETIMES_LATE,951
+113,Synthetic Member 113,14,45-55,Casual Laborer,HIGH,ON_TIME,1524
+114,Synthetic Member 114,13,45-55,Farmer,HIGH,OFTEN_LATE,820
+115,Synthetic Member 115,14,55+,Casual Laborer,MEDIUM,SOMETIMES_LATE,1738
+116,Synthetic Member 116,16,26-35,Salaried,LOW,ON_TIME,992
+117,Synthetic Member 117,13,36-45,Business Owner,MEDIUM,ON_TIME,1583
+118,Synthetic Member 118,5,55+,Casual Laborer,HIGH,SOMETIMES_LATE,155
+119,Synthetic Member 119,19,18-25,Farmer,MEDIUM,OFTEN_LATE,1416
+120,Synthetic Member 120,15,26-35,Farmer,MEDIUM,ON_TIME,632
+121,Synthetic Member 121,7,45-55,Salaried,MEDIUM,SOMETIMES_LATE,791
+122,Synthetic Member 122,14,36-45,Farmer,MEDIUM,SOMETIMES_LATE,1063
+123,Synthetic Member 123,18,18-25,Salaried,HIGH,OFTEN_LATE,559
+124,Synthetic Member 124,21,18-25,Farmer,LOW,ON_TIME,606
+125,Synthetic Member 125,20,26-35,Trader,HIGH,ON_TIME,358
+126,Synthetic Member 126,4,55+,Trader,MEDIUM,OFTEN_LATE,1052
+127,Synthetic Member 127,12,26-35,Casual Laborer,LOW,SOMETIMES_LATE,1343
+128,Synthetic Member 128,4,26-35,Salaried,LOW,OFTEN_LATE,321
+129,Synthetic Member 129,10,55+,Business Owner,LOW,ON_TIME,912
+130,Synthetic Member 130,3,55+,Trader,LOW,ON_TIME,308
+131,Synthetic Member 131,22,55+,Farmer,LOW,SOMETIMES_LATE,1730
+132,Synthetic Member 132,12,55+,Business Owner,LOW,ON_TIME,1454
+133,Synthetic Member 133,17,36-45,Farmer,MEDIUM,ON_TIME,1839
+134,Synthetic Member 134,4,45-55,Salaried,MEDIUM,SOMETIMES_LATE,1401
+135,Synthetic Member 135,5,45-55,Trader,MEDIUM,OFTEN_LATE,1602
+136,Synthetic Member 136,9,55+,Casual Laborer,LOW,OFTEN_LATE,1686
+137,Synthetic Member 137,14,55+,Salaried,MEDIUM,SOMETIMES_LATE,760
+138,Synthetic Member 138,9,45-55,Trader,HIGH,ON_TIME,1636
+139,Synthetic Member 139,20,45-55,Salaried,MEDIUM,OFTEN_LATE,158
+140,Synthetic Member 140,6,45-55,Trader,MEDIUM,SOMETIMES_LATE,826
+141,Synthetic Member 141,9,55+,Salaried,MEDIUM,SOMETIMES_LATE,1238
+142,Synthetic Member 142,7,18-25,Trader,HIGH,OFTEN_LATE,1574
+143,Synthetic Member 143,18,26-35,Business Owner,MEDIUM,SOMETIMES_LATE,1422
+144,Synthetic Member 144,15,18-25,Farmer,LOW,SOMETIMES_LATE,702
+145,Synthetic Member 145,23,26-35,Salaried,HIGH,SOMETIMES_LATE,1459
+146,Synthetic Member 146,16,55+,Casual Laborer,LOW,SOMETIMES_LATE,804
+147,Synthetic Member 147,18,36-45,Salaried,MEDIUM,OFTEN_LATE,1539
+148,Synthetic Member 148,10,36-45,Trader,MEDIUM,SOMETIMES_LATE,347
+149,Synthetic Member 149,11,18-25,Casual Laborer,LOW,ON_TIME,1660
+150,Synthetic Member 150,7,26-35,Business Owner,LOW,ON_TIME,666
+151,Synthetic Member 151,17,55+,Salaried,LOW,OFTEN_LATE,305
+152,Synthetic Member 152,8,36-45,Trader,HIGH,SOMETIMES_LATE,719
+153,Synthetic Member 153,18,26-35,Salaried,HIGH,OFTEN_LATE,193
+154,Synthetic Member 154,10,26-35,Business Owner,HIGH,OFTEN_LATE,310
+155,Synthetic Member 155,10,45-55,Business Owner,HIGH,OFTEN_LATE,1002
+156,Synthetic Member 156,2,36-45,Business Owner,MEDIUM,ON_TIME,333
+157,Synthetic Member 157,16,18-25,Casual Laborer,HIGH,SOMETIMES_LATE,1389
+158,Synthetic Member 158,5,26-35,Casual Laborer,LOW,ON_TIME,722
+159,Synthetic Member 159,4,55+,Business Owner,HIGH,ON_TIME,1341
+160,Synthetic Member 160,8,55+,Business Owner,LOW,OFTEN_LATE,1022
+161,Synthetic Member 161,19,45-55,Salaried,MEDIUM,SOMETIMES_LATE,1264
+162,Synthetic Member 162,20,18-25,Trader,LOW,ON_TIME,1381
+163,Synthetic Member 163,22,18-25,Trader,HIGH,SOMETIMES_LATE,591
+164,Synthetic Member 164,3,26-35,Farmer,HIGH,OFTEN_LATE,936
+165,Synthetic Member 165,20,45-55,Salaried,MEDIUM,OFTEN_LATE,166
+166,Synthetic Member 166,23,36-45,Business Owner,HIGH,SOMETIMES_LATE,245
+167,Synthetic Member 167,9,55+,Trader,LOW,ON_TIME,970
+168,Synthetic Member 168,8,26-35,Salaried,HIGH,OFTEN_LATE,1792
+169,Synthetic Member 169,2,26-35,Salaried,HIGH,ON_TIME,1318
+170,Synthetic Member 170,10,45-55,Farmer,LOW,OFTEN_LATE,1059
+171,Synthetic Member 171,23,45-55,Salaried,LOW,SOMETIMES_LATE,1124
+172,Synthetic Member 172,15,18-25,Casual Laborer,LOW,SOMETIMES_LATE,181
+173,Synthetic Member 173,11,55+,Salaried,MEDIUM,OFTEN_LATE,152
+174,Synthetic Member 174,22,55+,Casual Laborer,HIGH,ON_TIME,142
+175,Synthetic Member 175,19,18-25,Trader,LOW,SOMETIMES_LATE,1063
+176,Synthetic Member 176,15,36-45,Trader,LOW,OFTEN_LATE,1298
+177,Synthetic Member 177,16,18-25,Business Owner,MEDIUM,OFTEN_LATE,812
+178,Synthetic Member 178,11,18-25,Trader,MEDIUM,SOMETIMES_LATE,775
+179,Synthetic Member 179,16,36-45,Business Owner,MEDIUM,OFTEN_LATE,1766
+180,Synthetic Member 180,15,18-25,Salaried,LOW,ON_TIME,616
+181,Synthetic Member 181,13,55+,Farmer,MEDIUM,ON_TIME,1446
+182,Synthetic Member 182,14,18-25,Trader,LOW,SOMETIMES_LATE,1161
+183,Synthetic Member 183,16,45-55,Farmer,MEDIUM,OFTEN_LATE,516
+184,Synthetic Member 184,5,36-45,Business Owner,MEDIUM,OFTEN_LATE,1903
+185,Synthetic Member 185,4,18-25,Casual Laborer,LOW,SOMETIMES_LATE,1736
+186,Synthetic Member 186,6,36-45,Casual Laborer,HIGH,OFTEN_LATE,128
+187,Synthetic Member 187,3,26-35,Farmer,LOW,SOMETIMES_LATE,1045
+188,Synthetic Member 188,5,45-55,Salaried,HIGH,OFTEN_LATE,1142
+189,Synthetic Member 189,14,45-55,Business Owner,LOW,SOMETIMES_LATE,599
+190,Synthetic Member 190,5,45-55,Trader,MEDIUM,OFTEN_LATE,1987
+191,Synthetic Member 191,24,26-35,Farmer,LOW,OFTEN_LATE,665
+192,Synthetic Member 192,17,36-45,Farmer,MEDIUM,SOMETIMES_LATE,679
+193,Synthetic Member 193,19,55+,Business Owner,LOW,SOMETIMES_LATE,1872
+194,Synthetic Member 194,18,45-55,Salaried,HIGH,SOMETIMES_LATE,780
+195,Synthetic Member 195,13,45-55,Salaried,LOW,OFTEN_LATE,1880
+196,Synthetic Member 196,8,55+,Business Owner,HIGH,OFTEN_LATE,578
+197,Synthetic Member 197,11,45-55,Business Owner,MEDIUM,ON_TIME,890
+198,Synthetic Member 198,5,45-55,Farmer,LOW,OFTEN_LATE,358
+199,Synthetic Member 199,11,18-25,Business Owner,LOW,OFTEN_LATE,304
+200,Synthetic Member 200,1,26-35,Business Owner,LOW,SOMETIMES_LATE,1883

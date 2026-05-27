@@ -1,3 +1,27 @@
+/**
+ * GroupContext.tsx
+ *
+ * Provides ALL financial and social data for the Mukando savings group.
+ * This is the second and larger of the two global contexts (AuthContext handles auth).
+ *
+ * Data flow:
+ *   Backend (Django) → authenticatedRequest() → map Backend* types → set state
+ *   Screen components read state → render UI
+ *   Action functions (requestLoan, makeContribution, etc.) → POST/PATCH to API
+ *     → triggerReload() → next poll picks up changes
+ *
+ * Polling architecture:
+ *   A setInterval runs every LIVE_SYNC_INTERVAL_MS (5000 ms) to keep data fresh.
+ *   The isSyncing guard prevents concurrent overlapping fetches.
+ *   All 9 API calls in the sync loop are issued in parallel (Promise.all) so the
+ *   total round trip is bounded by the slowest single request, not the sum.
+ *
+ * Error handling strategy:
+ *   - During background polls: errors are silently swallowed; the last known state
+ *     is kept so the UI doesn't flash empty on a transient network hiccup.
+ *   - During user-triggered actions: errors are thrown so the calling screen can
+ *     display a Toast message with the server's error detail.
+ */
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useAuth, User } from "./AuthContext";
 
@@ -10,7 +34,13 @@ export interface GroupSettings {
   groupName: string;
   contributionAmount: number;
   contributionCycle: ContributionCycle;
+  contributionWindowMonths?: number;
   interestRate: number;
+  latePenaltyRate?: number;
+  startDate?: string;
+  endDate?: string;
+  sessionStatus?: 'scheduled' | 'active' | 'closed' | 'suspended';
+  sessionNotes?: string;
 }
 
 export interface Contribution {
@@ -37,6 +67,7 @@ export interface Loan {
   totalRepayable: number;
   amountRepaid: number;
   purpose: string;
+  duration?: string;
 }
 
 export interface LoanRepaymentRecord {
@@ -82,6 +113,15 @@ export interface CompleteInvestmentProjectInput {
   completionNotes?: string;
 }
 
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderUsername: string;
+  senderName: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface ShareDistribution {
   id: string;
   memberId: string;
@@ -108,6 +148,30 @@ export interface ProceedsCalculation {
     loanRepaidFromShare: number;
     netReceived: number;
   }[];
+}
+
+export interface CreditScore {
+  memberId: string;
+  memberName: string;
+  score: number;
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
+  maxBorrowableAmount: number;
+  contributionHistoryScore: number;
+  paymentTimelinessScore: number;
+  debtCapacityScore: number;
+  currentLoanStatusScore: number;
+  reasons: string[];
+}
+
+export interface LoanPrediction {
+  loanId: string;
+  memberId: string;
+  memberName: string;
+  probability: number;
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  reasons: string[];
+  creditScore: number;
+  maxBorrowableAmount: number;
 }
 
 export interface Notification {
@@ -146,6 +210,8 @@ interface GroupContextType {
   chatMessages: ChatMessage[];
   shareDistributions: ShareDistribution[];
   groupSettings: GroupSettings;
+    getMemberCreditScore: (memberId: string) => Promise<CreditScore>;
+    getLoanDefaultPrediction: (loanId: string) => Promise<LoanPrediction>;
   groupName: string;
   contributionAmount: number;
   contributionCycle: ContributionCycle;
@@ -155,13 +221,14 @@ interface GroupContextType {
   getGroupContributionTotals: () => { count: number; amount: number };
   getMemberContributionTotals: (memberId: string) => { count: number; amount: number };
   getFinancialPools: () => FinancialPools;
-  requestLoan: (memberId: string, memberName: string, amount: number, purpose: string) => Promise<void>;
+  requestLoan: (memberId: string, memberName: string, amount: number, purpose: string, duration?: string) => Promise<void>;
   makeContribution: (memberId: string, memberName: string) => Promise<void>;
   repayLoan: (loanId: string, amount: number) => Promise<void>;
   approveLoan: (loanId: string) => Promise<void>;
   rejectLoan: (loanId: string) => Promise<void>;
   updateMemberStatus: (memberId: string, status: "active" | "suspended") => Promise<void>;
   updateMemberRole: (memberId: string, role: "member" | "admin") => Promise<void>;
+  editMemberProfile: (memberId: string, data: { firstName?: string; lastName?: string; phone?: string; nationalId?: string; email?: string }) => Promise<void>;
   addInvestmentRecord: (record: NewInvestmentProjectInput) => Promise<void>;
   completeInvestmentProject: (investmentId: string, data: CompleteInvestmentProjectInput) => Promise<void>;
   calculateProceeds: () => Promise<ProceedsCalculation>;
@@ -186,11 +253,19 @@ const INITIAL_GROUP_SETTINGS: GroupSettings = {
   groupName: "Mukando Savings Group",
   contributionAmount: 250,
   contributionCycle: "monthly",
+  contributionWindowMonths: 3,
   interestRate: 10,
+  latePenaltyRate: 2,
 };
 
+// Live sync interval: poll every 5 seconds to keep data current without websockets.
+// 5 s is frequent enough for real-time group chat but doesn't overwhelm the server.
+// For offline-first or battery-constrained scenarios, this could be increased.
 const LIVE_SYNC_INTERVAL_MS = 5000;
 
+// ── Backend response shape interfaces ────────────────────────────────────────
+// All snake_case — mirror the Django REST Framework serializer field names.
+// Each is immediately mapped to the camelCase exported interfaces above.
 interface BackendMember {
   id: number;
   username: string;
@@ -228,6 +303,7 @@ interface BackendLoan {
   due_date?: string | null;
   total_repayable: string | number;
   amount_repaid: string | number;
+  duration?: string | null;
 }
 
 interface BackendRepayment {
@@ -279,7 +355,13 @@ interface BackendGroupSettings {
   groupName: string;
   contributionAmount: string | number;
   contributionCycle: ContributionCycle;
+  contributionWindowMonths?: string | number;
   interestRate: string | number;
+  latePenaltyRate?: string | number;
+  startDate?: string | null;
+  endDate?: string | null;
+  sessionStatus?: string;
+  sessionNotes?: string;
 }
 
 interface BackendShareDistribution {
@@ -310,11 +392,49 @@ interface BackendProceedsCalculation {
   }>;
 }
 
+interface BackendCreditScore {
+  memberId: string;
+  memberName: string;
+  score: number;
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH';
+  maxBorrowableAmount: string | number;
+  contributionHistoryScore: number;
+  paymentTimelinessScore: number;
+  debtCapacityScore: number;
+  currentLoanStatusScore: number;
+  reasons: string[];
+}
+
+interface BackendLoanPrediction {
+  loanId: string;
+  memberId: string;
+  memberName: string;
+  probability: number;
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  reasons: string[];
+  creditScore: number;
+  maxBorrowableAmount: string | number;
+}
+
+/**
+ * toNumber
+ * Safely converts any API string/number/null to a JS number.
+ * Django REST Framework serializes DecimalField as strings (e.g. "250.00")
+ * to preserve precision, so every financial value from the API needs this conversion.
+ * Returns 0 for null/undefined/non-finite values to prevent NaN propagation in UI.
+ */
 function toNumber(value: string | number | null | undefined) {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+/**
+ * extractErrorMessage
+ * Extracts a human-readable error string from a DRF error response body.
+ * DRF can return errors as: { detail: "..." } or { field: ["error"] } etc.
+ * Tries in order: payload.detail → first array value of first key → first string value.
+ * Falls back to the provided fallback string if nothing useful is found.
+ */
 function extractErrorMessage(payload: any, fallback: string) {
   if (!payload || typeof payload !== "object") {
     return fallback;
@@ -336,6 +456,20 @@ function extractErrorMessage(payload: any, fallback: string) {
   return fallback;
 }
 
+/**
+ * GroupProvider
+ *
+ * The provider component that wraps all screens needing financial data.
+ * Mounted inside AuthProvider (_layout.tsx) so useAuth() is always available.
+ *
+ * State:
+ *   members, contributions, loans, repayments — core financial records
+ *   investments, notifications, chatMessages    — feature-specific data
+ *   shareDistributions                         — session-end distribution records
+ *   groupSettings                              — singleton admin config (rates, dates)
+ *   reloadKey                                  — incrementing int; changing it triggers
+ *                                               useEffect re-run which refetches all data
+ */
 export function GroupProvider({ children }: { children: React.ReactNode }) {
   const { user, authenticatedRequest } = useAuth();
   const [members, setMembers] = useState<GroupMember[]>(INITIAL_MEMBERS);
@@ -353,8 +487,23 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let isMounted = true;
+    // isSyncing prevents concurrent overlapping fetches if a poll fires while
+    // the previous one is still awaiting responses.
     let isSyncing = false;
 
+    /**
+     * loadRemoteData
+     * Fetches all 9 data endpoints in parallel using Promise.all.
+     * Each response is independently checked for .ok so a single failing
+     * endpoint (e.g. chat is slow) doesn't abort all the others.
+     *
+     * Member balance is derived client-side from contributions rather than
+     * storing it separately — this keeps it consistent with the filtered
+     * contributions list and avoids a stale balance from the DB.
+     *
+     * The isMounted guard prevents setState calls after the component unmounts
+     * (which would cause React's "can't update an unmounted component" warning).
+     */
     async function loadRemoteData() {
       if (isSyncing) {
         return;
@@ -452,6 +601,7 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
               totalRepayable: toNumber(l.total_repayable),
               amountRepaid: toNumber(l.amount_repaid),
               purpose: l.purpose,
+              duration: l.duration || undefined,
             }))
           : [];
 
@@ -515,7 +665,13 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
             groupName: settings.groupName,
             contributionAmount: toNumber(settings.contributionAmount),
             contributionCycle: settings.contributionCycle,
+            contributionWindowMonths: toNumber(settings.contributionWindowMonths) || 3,
             interestRate: toNumber(settings.interestRate),
+            latePenaltyRate: toNumber((settings as any).latePenaltyRate),
+            startDate: settings.startDate || undefined,
+            endDate: settings.endDate || undefined,
+            sessionStatus: (settings.sessionStatus as any) || 'active',
+            sessionNotes: settings.sessionNotes || '',
           };
         }
 
@@ -542,7 +698,8 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
         setShareDistributions(backendShareDistributions);
         setGroupSettings(groupSettingsValue);
       } catch {
-        // Keep last known state on transient failures.
+        // Keep last known state on transient network/server failures.
+        // The UI continues to display stale data rather than going blank.
       } finally {
         isSyncing = false;
       }
@@ -550,6 +707,8 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
 
     loadRemoteData();
 
+    // Start live sync interval. clearInterval is called in the cleanup
+    // function to stop polling when the user logs out or the component unmounts.
     const syncInterval = setInterval(() => {
       loadRemoteData();
     }, LIVE_SYNC_INTERVAL_MS);
@@ -558,8 +717,17 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
       isMounted = false;
       clearInterval(syncInterval);
     };
+    // Re-run when the logged-in user changes (logout → login as different user)
+    // or when triggerReload() increments reloadKey after a mutation.
   }, [user?.id, reloadKey]);
 
+  /**
+   * triggerReload
+   * Increments reloadKey which triggers the useEffect dependency to re-run,
+   * causing an immediate refetch of all data. Called after every mutation
+   * (loan request, contribution, approval, etc.) so the UI reflects the change
+   * on the next render cycle without waiting for the next 5-second poll.
+   */
   function triggerReload() {
     setReloadKey((k) => k + 1);
   }
@@ -580,10 +748,22 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
       groupName: updated.groupName,
       contributionAmount: toNumber(updated.contributionAmount),
       contributionCycle: updated.contributionCycle,
+      contributionWindowMonths: toNumber(updated.contributionWindowMonths) || 3,
       interestRate: toNumber(updated.interestRate),
+      latePenaltyRate: toNumber((updated as any).latePenaltyRate),
+      startDate: updated.startDate || undefined,
+      endDate: updated.endDate || undefined,
+      sessionStatus: (updated.sessionStatus as any) || 'active',
+      sessionNotes: updated.sessionNotes || '',
     });
   }
 
+  /**
+   * getMemberBalance
+   * Sum of all COMPLETED contributions for a member.
+   * "completed" excludes pending and late-but-unpaid contributions.
+   * Used to display the member's savings balance on the dashboard.
+   */
   function getMemberBalance(memberId: string) {
     return contributions
       .filter((c) => c.memberId === memberId && c.status === "completed")
@@ -606,6 +786,26 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     };
   }
 
+  /**
+   * getFinancialPools
+   * Calculates the live breakdown of the group's funds from client-side state.
+   * Used on the admin dashboard to show where all the money is allocated.
+   *
+   * Key formulas:
+   *   loanedOut            = sum of principal still outstanding on approved loans
+   *                          (amount_repaid caps at loan.amount to avoid over-counting)
+   *   interestCollected    = sum of interest_portion from repayments on REPAID loans only
+   *                          (partially repaid loans don't count yet — interest is
+   *                          realised only when the loan is fully closed)
+   *   investmentPoolAvailable = interestCollected
+   *                           - activeInvestmentCapital   (committed but not yet returned)
+   *                           + completedInvestmentProfit (realised returns)
+   *   moneyAtHand          = contributionTotal
+   *                        - loanedOut
+   *                        + investmentPoolAvailable
+   *                        - distributedSharesTotal       (already paid out this session)
+   *                          (clamped to ≥ 0 to avoid showing negative balances)
+   */
   function getFinancialPools(): FinancialPools {
     const contributionTotal = contributions
       .filter((c) => c.status === "completed")
@@ -653,10 +853,19 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     };
   }
 
-  async function requestLoan(_memberId: string, _memberName: string, amount: number, purpose: string) {
+  /**
+   * requestLoan
+   * POSTs to /loans/ — backend validates 3 eligibility rules:
+   *   1. No existing active (approved, not fully repaid) loans.
+   *   2. Requested amount ≤ max_borrowable (derived from credit score).
+   *   3. Group session must be active (not closed or suspended).
+   * _memberId and _memberName params are unused here (backend derives from JWT)
+   * but kept in the signature for backward compatibility with calling screens.
+   */
+  async function requestLoan(_memberId: string, _memberName: string, amount: number, purpose: string, duration: string = 'monthly') {
     const response = await authenticatedRequest("/loans/", {
       method: "POST",
-      body: JSON.stringify({ amount, purpose }),
+      body: JSON.stringify({ amount, purpose, duration }),
     });
 
     if (!response.ok) {
@@ -667,6 +876,13 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     triggerReload();
   }
 
+  /**
+   * makeContribution
+   * Records the current month's contribution for the logged-in member.
+   * Amount is always the group's contributionAmount setting (not variable).
+   * Month label is derived client-side for the receipt; the backend also stamps it.
+   * _memberId and _memberName are unused (server identifies member from JWT).
+   */
   async function makeContribution(_memberId: string, _memberName: string) {
     const month = new Date().toLocaleString("default", { month: "long", year: "numeric" });
     const response = await authenticatedRequest("/contributions/", {
@@ -686,6 +902,13 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     triggerReload();
   }
 
+  /**
+   * repayLoan
+   * POSTs a repayment to /loans/{id}/repay/.
+   * Backend applies interest-first allocation: amount first covers outstanding
+   * interest, then reduces principal.  Late penalty is added if past due_date.
+   * The loan status is automatically set to 'repaid' when amount_repaid >= total_repayable.
+   */
   async function repayLoan(loanId: string, amount: number) {
     const response = await authenticatedRequest(`/loans/${loanId}/repay/`, {
       method: "POST",
@@ -700,6 +923,11 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     triggerReload();
   }
 
+  /**
+   * approveLoan
+   * Admin-only action. Backend checks liquidity (contributionTotal > loanedOut + amount)
+   * before approving. Sets loan status to 'approved' and calculates due_date.
+   */
   async function approveLoan(loanId: string) {
     const response = await authenticatedRequest(`/loans/${loanId}/approve/`, {
       method: "POST",
@@ -794,6 +1022,12 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     triggerReload();
   }
 
+  /**
+   * calculateProceeds
+   * Fetches the server-computed proceeds breakdown for the session close screen.
+   * Returns total proceeds, per-member share amounts, and outstanding loan offsets.
+   * Does NOT mutate state — this is a read-only calculation for display.
+   */
   async function calculateProceeds(): Promise<ProceedsCalculation> {
     const response = await authenticatedRequest("/proceeds/calculate/", {
       method: "GET",
@@ -826,6 +1060,74 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     };
   }
 
+  /**
+   * getMemberCreditScore
+   * Fetches the 4-factor credit score for any member (admin can check any member;
+   * regular members can only check their own from the backend permission layer).
+   * Score factors: contribution_history (40%), payment_timeliness (30%),
+   *                debt_capacity (20%), current_loan_status (10%).
+   */
+  async function getMemberCreditScore(memberId: string): Promise<CreditScore> {
+    const response = await authenticatedRequest(`/members/${memberId}/credit-score/`, {
+      method: "GET",
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({} as Record<string, any>));
+      throw new Error(extractErrorMessage(payload, "Unable to load credit score."));
+    }
+
+    const payload = (await response.json()) as BackendCreditScore;
+    return {
+      memberId: String(payload.memberId),
+      memberName: payload.memberName,
+      score: Number(payload.score || 0),
+      riskLevel: payload.riskLevel,
+      maxBorrowableAmount: toNumber(payload.maxBorrowableAmount),
+      contributionHistoryScore: Number(payload.contributionHistoryScore || 0),
+      paymentTimelinessScore: Number(payload.paymentTimelinessScore || 0),
+      debtCapacityScore: Number(payload.debtCapacityScore || 0),
+      currentLoanStatusScore: Number(payload.currentLoanStatusScore || 0),
+      reasons: Array.isArray(payload.reasons) ? payload.reasons.map(String) : [],
+    };
+  }
+
+  /**
+   * getLoanDefaultPrediction
+   * Fetches ML-based (or rule-based fallback) default probability for a specific loan.
+   * Returns probability (0-100), riskLevel, and reason strings for the risk card UI.
+   * The mlMethod field ('ml_model' | 'rule_based') is shown as a disclaimer on the UI.
+   */
+  async function getLoanDefaultPrediction(loanId: string): Promise<LoanPrediction> {
+    const response = await authenticatedRequest(`/loans/${loanId}/default-prediction/`, {
+      method: "GET",
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({} as Record<string, any>));
+      throw new Error(extractErrorMessage(payload, "Unable to load loan prediction."));
+    }
+
+    const payload = (await response.json()) as BackendLoanPrediction;
+    return {
+      loanId: String(payload.loanId),
+      memberId: String(payload.memberId),
+      memberName: payload.memberName,
+      probability: Number(payload.probability || 0),
+      riskLevel: payload.riskLevel,
+      reasons: Array.isArray(payload.reasons) ? payload.reasons.map(String) : [],
+      creditScore: Number(payload.creditScore || 0),
+      maxBorrowableAmount: toNumber(payload.maxBorrowableAmount),
+    };
+  }
+
+  /**
+   * distributeShares
+   * Admin-only action that triggers the session-end share distribution on the server.
+   * Backend creates one ShareDistribution row per active member.
+   * Outstanding loans are deducted from each member's share before net payout.
+   * triggerReload() refreshes shareDistributions state after the call.
+   */
   async function distributeShares(): Promise<ShareDistribution[]> {
     const response = await authenticatedRequest("/proceeds/distribute/", {
       method: "POST",
@@ -841,6 +1143,12 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     return result.distributions;
   }
 
+  /**
+   * markNotificationRead
+   * Optimistic update: immediately flips the local read flag without waiting for
+   * the server round trip. The server PATCH is fired in the background and any
+   * failure is silently ignored (stale read state is acceptable here).
+   */
   function markNotificationRead(notifId: string) {
     const target = notifications.find((n) => n.id === notifId);
     if (!target) {
@@ -856,10 +1164,63 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
     );
   }
 
+  /** Returns the count of unread notifications for a specific member (for badge display). */
   function getUnreadCount(memberId: string) {
     return notifications.filter((n) => n.memberId === memberId && !n.read).length;
   }
 
+  async function editMemberProfile(
+    memberId: string,
+    data: { firstName?: string; lastName?: string; phone?: string; nationalId?: string; email?: string },
+  ) {
+    const response = await authenticatedRequest(`/members/${memberId}/`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        first_name: data.firstName,
+        last_name: data.lastName,
+        phone: data.phone,
+        national_id: data.nationalId,
+        email: data.email,
+      }),
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({} as Record<string, any>));
+      throw new Error(extractErrorMessage(payload, "Failed to update member profile."));
+    }
+
+    triggerReload();
+  }
+
+  async function editMemberProfile(
+    memberId: string,
+    data: { firstName?: string; lastName?: string; phone?: string; nationalId?: string; email?: string },
+  ) {
+    const response = await authenticatedRequest(`/members/${memberId}/`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        first_name: data.firstName,
+        last_name: data.lastName,
+        phone: data.phone,
+        national_id: data.nationalId,
+        email: data.email,
+      }),
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({} as Record<string, any>));
+      throw new Error(extractErrorMessage(payload, "Failed to update member profile."));
+    }
+
+    triggerReload();
+  }
+
+  /**
+   * sendChatMessage
+   * Posts a chat message to the group channel. Empty/whitespace messages are
+   * rejected client-side to avoid sending blank messages to the server.
+   * triggerReload() causes the chatMessages state to update on the next render.
+   */
   async function sendChatMessage(message: string) {
     const trimmed = message.trim();
     if (!trimmed) {
@@ -891,6 +1252,8 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
         chatMessages,
         shareDistributions,
         groupSettings,
+        getMemberCreditScore,
+        getLoanDefaultPrediction,
         groupName,
         contributionAmount,
         contributionCycle,
@@ -907,6 +1270,7 @@ export function GroupProvider({ children }: { children: React.ReactNode }) {
         rejectLoan,
         updateMemberStatus,
         updateMemberRole,
+        editMemberProfile,
         addInvestmentRecord,
         completeInvestmentProject,
         calculateProceeds,

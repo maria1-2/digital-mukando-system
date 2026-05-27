@@ -14,12 +14,36 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { GroupProvider } from "@/context/GroupContext";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+/** Registers the device push token with Django once the user is authenticated. */
+function PushNotificationSetup() {
+  const { user, authenticatedRequest } = useAuth();
+
+  const handleToken = React.useCallback(
+    async (token: string) => {
+      if (!user) return;
+      try {
+        await authenticatedRequest("/auth/push-token/", {
+          method: "POST",
+          body: JSON.stringify({ expo_push_token: token }),
+        });
+      } catch {
+        // Non-critical — silently ignore
+      }
+    },
+    [user, authenticatedRequest],
+  );
+
+  usePushNotifications(handleToken);
+  return null;
+}
 
 function RootLayoutNav() {
   return (
@@ -62,6 +86,7 @@ export default function RootLayout() {
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <AuthProvider>
+                  <PushNotificationSetup />
                 <GroupProvider>
                   <RootLayoutNav />
                 </GroupProvider>

@@ -1,4 +1,58 @@
-﻿# Mukando Digital System â€” Mobile (React Native / Expo)
+﻿# Running the mobile app locally with Expo Go
+
+Prerequisites (Windows):
+
+- Node.js (16+ recommended)
+- Git
+- A smartphone with the Expo Go app installed (iOS App Store / Android Play Store)
+
+Quick start (choose one package manager):
+
+1. Install dependencies
+
+```bash
+# If you use npm
+cd mobile
+npm install
+
+# Or if you prefer pnpm
+pnpm install
+```
+
+2. Start the dev server (tunnel is most reliable across networks)
+
+```bash
+# Using npm (npx will use the local expo)
+npm run expo:start
+
+# Or with pnpm (already configured)
+pnpm run start
+```
+
+3. Open on your phone
+
+- Open the Expo Go app and scan the QR code shown in the terminal or in the Expo DevTools web UI.
+- If your device is on the same Wi‑Fi, you can also use the `expo:start:lan` script for LAN mode:
+
+```bash
+npm run expo:start:lan
+# or
+pnpm run dev:lan
+```
+
+Notes and troubleshooting:
+
+- If you don't see the QR code, open the developer tools at http://localhost:19002.
+- If your phone cannot connect via LAN, use the tunnel mode (`expo:start` / `start` scripts).
+- The project already includes `expo` and `@expo/cli` dev dependencies; using `npx expo` runs the local binary.
+- To install Expo CLI globally (optional):
+
+```bash
+npm install -g expo-cli
+```
+
+If you want, I can also add a one-line script to the repo root to start the mobile app from the workspace root.
+# Mukando Digital System â€” Mobile (React Native / Expo)
 
 ## Setup
 

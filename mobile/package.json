@@ -4,10 +4,13 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
-    "start": "pnpm exec expo start --tunnel",
-    "dev": "pnpm exec expo start --tunnel",
+    "start": "pnpm exec expo start --lan",
+    "dev": "pnpm exec expo start --lan",
     "dev:lan": "pnpm exec expo start --lan",
     "dev:localhost": "pnpm exec expo start --localhost",
+    "expo:start": "npx expo start --lan",
+    "expo:start:lan": "npx expo start --lan",
+    "expo:start:localhost": "npx expo start --localhost",
     "build": "node scripts/build.js",
     "build:apk": "npx --yes eas-cli@latest build --platform android --profile preview",
     "build:aab": "npx --yes eas-cli@latest build --platform android --profile production",
@@ -62,7 +65,9 @@
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "8.4.4",
+    "assert": "^2.1.0",
     "expo-file-system": "~19.0.21",
+    "expo-notifications": "~0.32.17",
     "expo-sharing": "~14.0.8"
   }
 }

@@ -8,24 +8,52 @@ services:
     startCommand: gunicorn mukando_system.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
       - key: PYTHON_VERSION
-        value: 3.13.3
+        value: 3.11.8
       - key: DEBUG
         value: "False"
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: mukando-db
-          property: connectionString
+        sync: false
       - key: ALLOWED_HOSTS
         value: .onrender.com
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
+        value: https://our-mukandofin.onrender.com
       - key: CSRF_TRUSTED_ORIGINS
+        value: https://our-mukandofin.onrender.com
+
+  - type: cron
+    name: mukando-loan-reminders
+    runtime: python
+    rootDir: backend
+    plan: free
+    schedule: "0 6 * * *"   # 06:00 UTC every day
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py send_loan_reminders
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
         sync: false
 
-databases:
-  - name: mukando-db
+  - type: cron
+    name: mukando-retrain-ml
+    runtime: python
+    rootDir: backend
     plan: free
-    databaseName: mukando_db
-    user: mukando_user
+    schedule: "0 3 * * 0"   # 03:00 UTC every Sunday
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py train_default_model
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.8
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

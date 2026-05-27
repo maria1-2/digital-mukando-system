@@ -1,0 +1,23 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Python / Django
+backend/__pycache__/
+backend/*.py[cod]
+backend/db.sqlite3
+backend/staticfiles/
+backend/venv/
+backend/.venv/
+backend/ml_models/*.pkl
+backend/ml_models/*.joblib
+
+# Node / Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+
+# IDE
+.vscode/
+.idea/
